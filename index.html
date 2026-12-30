@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d47a1" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <title>SHRIJIT ENTERPRISE</title>
+  <style>
+    :root {
+      --primary: #0d47a1;
+      --orion: #b71c1c;
+      --success: #1b5e20;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; }
+
+    #loader {
+      position: fixed; inset: 0; background: rgba(255,255,255,0.92); z-index: 999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 700; color: var(--primary); font-size: 15px;
+    }
+    .spinner {
+      width: 38px; height: 38px; border: 4px solid #cbd5e1; border-top-color: var(--primary);
+      border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #loginScreen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px;
+      background: linear-gradient(135deg, #0d47a1 0%, #1e3a8a 100%);
+    }
+    .login-box {
+      background: #fff; width: 100%; max-width: 400px; border-radius: 14px;
+      padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+    .login-box h2 { margin: 0 0 4px 0; color: var(--primary); text-align: center; }
+    .login-box p { margin: 0 0 18px 0; font-size: 13px; color: #64748b; text-align: center; }
+
+    header {
+      background: var(--primary); color: #fff; padding: 12px 16px;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    header.orion-mode { background: var(--orion); }
+    header h1 { margin: 0; font-size: 17px; }
+    header small { display: block; font-size: 11px; opacity: 0.9; }
+    .header-btns { display: flex; gap: 6px; }
+    .user-badge {
+      background: rgba(255,255,255,0.2); padding: 6px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: bold; cursor: pointer; border: 1px solid rgba(255,255,255,0.4); color: #fff;
+    }
+
+    .container { max-width: 600px; margin: 0 auto; padding: 12px; }
+    .card {
+      background: var(--card); border-radius: 10px; padding: 14px;
+      margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); border: 1px solid #e2e8f0;
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin: 0 0 10px 0; color: var(--primary); display: flex; justify-content: space-between; align-items: center; }
+
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #475569; }
+    input, select {
+      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; margin-bottom: 10px; background: #fff;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 11px 14px; border: none; border-radius: 8px; font-size: 14px;
+      font-weight: 600; cursor: pointer; width: 100%;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-orion { background: var(--orion); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--primary); color: var(--primary); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; width: auto; }
+
+    .prod-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid #f1f5f9;
+    }
+    .prod-item:last-child { border-bottom: none; }
+    .prod-info h4 { margin: 0 0 4px 0; font-size: 14px; }
+    .prod-info span { font-size: 12px; color: #64748b; }
+    .unit-toggle {
+      background: #e0f2fe; color: #0369a1; border: none; padding: 3px 8px;
+      border-radius: 4px; font-size: 11px; font-weight: 700; cursor: pointer; margin-left: 6px;
+    }
+    .qty-box { display: flex; align-items: center; gap: 8px; }
+    .qty-btn {
+      width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border);
+      background: #f8fafc; font-size: 18px; font-weight: bold; cursor: pointer;
+    }
+    .qty-btn.plus { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .qty-val { font-weight: 700; min-width: 20px; text-align: center; }
+
+    .cat-tag {
+      display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px;
+      border-radius: 4px; background: #e2e8f0; color: #334155; margin-left: 6px;
+    }
+    .cat-tag.orion { background: #fee2e2; color: #b91c1c; }
+
+    .cart-bar {
+      position: fixed; bottom: 58px; left: 0; right: 0; background: #1e293b; color: #fff;
+      padding: 10px 16px; display: flex; justify-content: space-between; align-items: center;
+      z-index: 99; box-shadow: 0 -2px 8px rgba(0,0,0,0.2);
+    }
+
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 58px; background: #fff;
+      border-top: 1px solid var(--border); display: flex; z-index: 100;
+    }
+    nav button {
+      flex: 1; border: none; background: none; font-size: 11px; font-weight: 600;
+      color: #64748b; cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px;
+    }
+    nav button.active { color: var(--primary); background: #eff6ff; border-top: 2px solid var(--primary); }
+
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+    .badge-Pending { background: #fef3c7; color: #b45309; }
+    .badge-Delivered { background: #dcfce7; color: #15803d; }
+    .badge-Cancelled { background: #fee2e2; color: #b91c1c; }
+    .badge-ItemMissing { background: #ffedd5; color: #c2410c; }
+
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      z-index: 200; overflow-y: auto; padding: 16px;
+    }
+    .modal-content {
+      background: #fff; max-width: 500px; margin: 20px auto; border-radius: 10px; padding: 18px;
+    }
+    .invoice-box { border: 1px solid #000; padding: 14px; font-size: 13px; }
+    .inv-header { text-align: center; border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 10px; }
+    .inv-header h2 { margin: 0; font-size: 18px; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; }
+    th, td { border: 1px solid #94a3b8; padding: 6px; text-align: left; }
+    th { background: #f1f5f9; }
+    .hidden { display: none !important; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #invoicePrintArea, #invoicePrintArea * { visibility: visible; }
+      #invoicePrintArea { position: absolute; left: 0; top: 0; width: 100%; border: none; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loader" class="hidden">
+    <div class="spinner"></div>
+    <div id="loaderText">লোড হচ্ছে...</div>
+  </div>
+
+  <div id="loginScreen">
+    <div class="login-box">
+      <h2>SHRIJIT ENTERPRISE</h2>
+      <p>স্টাফ লগইন ও সেলফ-পিন (Self-PIN) সিস্টেম</p>
+
+      <div id="stepIdentifier">
+        <label>আপনার ইমেইল আইডি অথবা মোবাইল নম্বর দিন</label>
+        <input type="text" id="loginIdentifier" placeholder="যেমন: shrijitenterprise.bankura@gmail.com" />
+        <button class="btn btn-primary" onclick="checkUserAccount()">এগিয়ে যান ➔</button>
+      </div>
+
+      <div id="stepPin" class="hidden">
+        <div id="welcomeStaffText" style="font-weight:700; color:#0d47a1; margin-bottom:10px; font-size:14px;"></div>
+        <label id="pinLabel">আপনার ৪ সংখ্যার গোপন PIN দিন</label>
+        <input type="password" id="loginPin" maxlength="6" inputmode="numeric" placeholder="****" />
+        <button class="btn btn-success" id="pinSubmitBtn" onclick="submitPin()">লগইন করুন</button>
+        <button class="btn btn-outline" style="margin-top:8px;" onclick="resetLoginStep()">⬅ নম্বর/ইমেইল বদলান</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mainApp" class="hidden">
+    <header id="appHeader">
+      <div>
+        <h1 id="headerTitle">SHRIJIT ENTERPRISE</h1>
+        <small id="headerSub">Staff</small>
+      </div>
+      <div class="header-btns">
+        <button class="user-badge" onclick="syncAllData()">🔄 রিফ্রেশ</button>
+        <button class="user-badge" onclick="openChangePinModal()">🔑 PIN</button>
+        <button class="user-badge" onclick="logoutUser()">🚪 বের হন</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <div id="adminControlBar" class="card hidden" style="background:#eff6ff; border-color:#93c5fd;">
+        <div class="card-title" style="margin-bottom:6px;">🛡️ অ্যাডমিন কন্ট্রোল (অন্যের হয়ে বিল তৈরি)</div>
+        <div class="row-2" style="margin-bottom:0;">
+          <div>
+            <label>কার হয়ে বিল করবেন?</label>
+            <select id="adminSalesmanSelect" style="margin-bottom:0;"></select>
+          </div>
+          <div>
+            <label>কোম্পানি / ক্যাটাগরি</label>
+            <select id="adminCategorySelect" onchange="renderProducts()" style="margin-bottom:0;">
+              <option value="GENERAL">Biscuit / Chanachur (INV)</option>
+              <option value="ORION">ORION Choco Pie (ORION)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-order">
+        <div class="card">
+          <div class="card-title">
+            <span>১. কাস্টমার নির্বাচন করুন</span>
+            <button class="btn btn-outline btn-sm" onclick="toggleNewCustomerForm()">+ নতুন দোকান</button>
+          </div>
+
+          <input type="text" id="custSearch" placeholder="দোকানের নাম বা বিট দিয়ে খুঁজুন..." onkeyup="filterCustomers()" />
+          <select id="customerSelect" onchange="selectCustomerDetails()">
+            <option value="">-- কাস্টমার সিলেক্ট করুন --</option>
+          </select>
+          <div id="selectedCustInfo" style="font-size:12px; color:#475569;"></div>
+
+          <div id="newCustBox" class="hidden" style="background:#f8fafc; padding:10px; border-radius:8px; border:1px dashed #94a3b8; margin-top:10px;">
+            <label>নতুন দোকানের নাম *</label>
+            <input type="text" id="newCustName" placeholder="যেমন: মা তারা স্টোর" />
+            <div class="row-2">
+              <div>
+                <label>মোবাইল নম্বর *</label>
+                <input type="tel" id="newCustMobile" placeholder="10 digit mobile" />
+              </div>
+              <div>
+                <label>বিট / দিন</label>
+                <select id="newCustBeat">
+                  <option value="MACHANTOLA">MACHANTOLA (Monday)</option>
+                  <option value="RAJAGRAM">RAJAGRAM (Tuesday)</option>
+                  <option value="PATPUR">PATPUR (Wednesday)</option>
+                  <option value="JUNBEDIA">JUNBEDIA (Thursday)</option>
+                  <option value="LOKPUR">LOKPUR (Friday)</option>
+                  <option value="NUTANCHATI">NUTANCHATI (Saturday)</option>
+                </select>
+              </div>
+            </div>
+            <label>ঠিকানা</label>
+            <input type="text" id="newCustAddress" placeholder="দোকানের ঠিকানা" />
+            <div class="row-2">
+              <button class="btn btn-success btn-sm" onclick="saveNewCustomer()">Google Sheet-এ সেভ করুন</button>
+              <button class="btn btn-outline btn-sm" onclick="toggleNewCustomerForm()">বাতিল</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span id="prodListHeading">২. প্রোডাক্ট লিস্ট</span>
+          </div>
+          <input type="text" id="prodSearch" placeholder="প্রোডাক্ট খুঁজুন..." onkeyup="renderProducts()" />
+          <div id="productList"></div>
+        </div>
+      </div>
+
+      <div id="tab-delivery" class="hidden">
+        <div class="card">
+          <div class="card-title">ডেলিভারি ও বিল তালিকা</div>
+          <div class="row-2">
+            <select id="statusFilter" onchange="renderOrders()">
+              <option value="ALL">সব স্ট্যাটাস</option>
+              <option value="Pending">Pending (বাকি)</option>
+              <option value="Delivered">Delivered (সম্পন্ন)</option>
+              <option value="Item Missing">Item Missing</option>
+              <option value="Cancelled">Cancelled (বাতিল)</option>
+            </select>
+            <select id="catFilter" onchange="renderOrders()">
+              <option value="ALL">সব বিল সিরিজ</option>
+              <option value="GENERAL">INV (Biscuit/Chanachur)</option>
+              <option value="ORION">ORION (Choco Pie)</option>
+            </select>
+          </div>
+          <div id="ordersList"></div>
+        </div>
+      </div>
+
+      <div id="tab-ratelist" class="hidden">
+        <div class="card">
+          <div class="card-title">📦 সকল প্রোডাক্ট রেট লিস্ট (শুধু দেখার জন্য)</div>
+          <p style="font-size:12px; color:#64748b; margin-top:-4px;">
+            সব কোম্পানির প্রোডাক্টের নাম ও রেট এখানে দেখা যাবে (এখান থেকে অর্ডার বা এডিট করা যাবে না)।
+          </p>
+          <div class="row-2">
+            <input type="text" id="rateSearch" placeholder="নাম লিখে খুঁজুন..." onkeyup="renderRateCatalog()" />
+            <select id="rateCatFilter" onchange="renderRateCatalog()">
+              <option value="ALL">সব ক্যাটাগরি</option>
+            </select>
+          </div>
+          <div id="rateCatalogList"></div>
+        </div>
+      </div>
+
+      <div id="tab-customers" class="hidden">
+        <div class="card">
+          <div class="card-title">সকল কাস্টমার তালিকা</div>
+          <div id="allCustomersList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cartBar" class="cart-bar hidden">
+      <div>
+        <div style="font-size:12px; opacity:0.85;"><span id="cartCount">0</span> টি আইটেম</div>
+        <div style="font-size:16px; font-weight:bold;">মোট: ₹<span id="cartTotal">0.00</span></div>
+      </div>
+      <button class="btn btn-success" style="width:auto; padding:10px 16px;" onclick="confirmOrder()">
+        ✅ Confirm & PDF
+      </button>
+    </div>
+
+    <nav>
+      <button id="nav-order" class="active" onclick="switchTab('order')">🛒 নতুন বিল</button>
+      <button id="nav-delivery" onclick="switchTab('delivery')">🚚 ডেলিভারি</button>
+      <button id="nav-ratelist" onclick="switchTab('ratelist')">📦 রেট লিস্ট</button>
+      <button id="nav-customers" onclick="switchTab('customers')">🏪 কাস্টমার</button>
+    </nav>
+  </div>
+
+  <div id="pinModal" class="modal">
+    <div class="modal-content">
+      <h3 style="margin-top:0;">নতুন PIN সেট / পরিবর্তন করুন</h3>
+      <p style="font-size:12px; color:#64748b;">নতুন PIN দিলে সেটি সাথে সাথে আপনার Google Sheet-এ আপডেট হয়ে যাবে।</p>
+      <label>নতুন ৪ সংখ্যার PIN লিখুন</label>
+      <input type="password" id="newPinInput" maxlength="6" inputmode="numeric" placeholder="যেমন: 4589" />
+      <div class="row-2">
+        <button class="btn btn-success" onclick="updateSelfPin()">সেভ করুন</button>
+        <button class="btn btn-outline" onclick="closeModal('pinModal')">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="invoiceModal" class="modal">
+    <div class="modal-content">
+      <div id="invoicePrintArea" class="invoice-box">
+        <div class="inv-header">
+          <h2 id="invCompanyTitle">SHRIJIT ENTERPRISE</h2>
+          <div style="font-size:11px;">Bankura, West Bengal | GST Tax Invoice</div>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:12px;">
+          <div>
+            <strong>Bill To:</strong> <span id="invCustName"></span><br/>
+            <span id="invCustAddr"></span><br/>
+            Mob: <span id="invCustMob"></span>
+          </div>
+          <div style="text-align:right;">
+            <strong>Bill No: <span id="invBillNo"></span></strong><br/>
+            Date: <span id="invDate"></span><br/>
+            Salesman: <span id="invSalesman"></span>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Unit</th>
+              <th>Qty</th>
+              <th>Rate</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody id="invItemsBody"></tbody>
+        </table>
+        <div style="text-align:right; font-size:14px; font-weight:bold; margin-top:8px;">
+          Grand Total: ₹<span id="invGrandTotal"></span>
+        </div>
+      </div>
+
+      <div class="row-2 no-print" style="margin-top:14px;">
+        <button class="btn btn-primary" onclick="window.print()">🖨️ Print / Save PDF</button>
+        <button class="btn btn-success" onclick="shareWhatsApp()">📲 WhatsApp পাঠান</button>
+      </div>
+      <button class="btn btn-outline no-print" style="margin-top:8px;" onclick="closeModal('invoiceModal')">বন্ধ করুন</button>
+    </div>
+  </div>
+
+  <div id="statusModal" class="modal">
+    <div class="modal-content">
+      <h3 style="margin-top:0;">ডেলিভারি স্ট্যাটাস (<span id="stBillNo"></span>)</h3>
+      <label>স্ট্যাটাস নির্বাচন করুন</label>
+      <select id="stSelect" onchange="toggleStatusFields()">
+        <option value="Pending">Pending</option>
+        <option value="Delivered">Delivered (ডেলিভারি সম্পন্ন)</option>
+        <option value="Item Missing">Item Missing (মাল কম গেছে)</option>
+        <option value="Cancelled">Cancelled (বাতিল)</option>
+      </select>
+
+      <div id="deliveredFields" class="hidden">
+        <label>পেমেন্ট মোড</label>
+        <select id="stPayMode">
+          <option value="Cash">Cash</option>
+          <option value="UPI">UPI</option>
+        </select>
+        <label>কালেকশন অ্যামাউন্ট (₹)</label>
+        <input type="number" id="stCollected" />
+      </div>
+
+      <div id="missingFields" class="hidden">
+        <label>কোন মালটি কম গেছে?</label>
+        <input type="text" id="stMissingItem" placeholder="আইটেমের নাম লিখুন" />
+      </div>
+
+      <div id="cancelFields" class="hidden">
+        <label>বাতিলের কারণ</label>
+        <select id="stCancelReason">
+          <option value="দোকান বন্ধ আছে">দোকান বন্ধ আছে</option>
+          <option value="দোকানদার মাল নেয়নি / ফেরত দিয়েছে">দোকানদার মাল নেয়নি / ফেরত দিয়েছে</option>
+          <option value="গাড়িতে এই মালটি তুলতে ভুলে গেছিলাম">গাড়িতে এই মালটি তুলতে ভুলে গেছিলাম</option>
+          <option value="গোডাউনে এই মালটি স্টক ছিল না">গোডাউনে এই মালটি স্টক ছিল না</option>
+          <option value="দোকানদারের কাছে এখন টাকা নেই">দোকানদারের কাছে এখন টাকা নেই</option>
+        </select>
+      </div>
+
+      <div class="row-2">
+        <button class="btn btn-success" onclick="saveDeliveryStatus()">Google Sheet-এ সেভ করুন</button>
+        <button class="btn btn-outline" onclick="closeModal('statusModal')">বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwYSEreSfY0iffseb0b8FMxgn3ynxCdyIehHmqVAhECv9efsdwOpeF7nqwzrpU3OQSA/exec"
+    let pendingUser = null;
+    let pinMode = 'LOGIN';
+    let currentUser = JSON.parse(localStorage.getItem('se_logged_user')) || null;
+
+    let appData = { users: [], customers: [], products: [], orders: [], orderDetails: [] };
+    let cart = {};
+    let activeInvoice = null;
+    let editingBillNo = null;
+
+    function showLoader(text = "লোড হচ্ছে...") {
+      document.getElementById('loaderText').innerText = text;
+      document.getElementById('loader').classList.remove('hidden');
+    }
+    function hideLoader() {
+      document.getElementById('loader').classList.add('hidden');
+    }
+
+    async function checkUserAccount() {
+      const identifier = document.getElementById('loginIdentifier').value.trim();
+      if (!identifier) return alert("ইমেইল আইডি অথবা মোবাইল নম্বর দিন!");
+
+      showLoader("অ্যাকাউন্ট যাচাই করা হচ্ছে...");
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'checkUser', identifier })
+        });
+        const data = await res.json();
+        hideLoader();
+
+        if (data.status !== 'success') {
+          return alert(data.message);
+        }
+
+        pendingUser = data.user;
+        pendingUser.identifier = identifier;
+        document.getElementById('stepIdentifier').classList.add('hidden');
+        document.getElementById('stepPin').classList.remove('hidden');
+
+        if (!data.hasPin) {
+          pinMode = 'SET_PIN';
+          document.getElementById('welcomeStaffText').innerText = `স্বাগতম ${pendingUser.Staff_Name}! প্রথমবার লগইনের জন্য আপনার নিজের ৪ সংখ্যার PIN তৈরি করুন:`;
+          document.getElementById('pinLabel').innerText = "নতুন PIN সেট করুন (৪-৬ সংখ্যা)";
+          document.getElementById('pinSubmitBtn').innerText = "✅ PIN সেট করে ঢুকুন";
+        } else {
+          pinMode = 'LOGIN';
+          document.getElementById('welcomeStaffText').innerText = `স্বাগতম ${pendingUser.Staff_Name}!`;
+          document.getElementById('pinLabel').innerText = "আপনার গোপন PIN দিন";
+          document.getElementById('pinSubmitBtn').innerText = "🔓 লগইন করুন";
+        }
+      } catch (err) {
+        hideLoader();
+        alert("ইন্টারনেট বা সার্ভার সংযোগে সমস্যা হচ্ছে!");
+      }
+    }
+
+    async function submitPin() {
+      const pin = document.getElementById('loginPin').value.trim();
+      if (pin.length < 4) return alert("কমপক্ষে ৪ সংখ্যার PIN দিন!");
+
+      showLoader("যাচাই করা হচ্ছে...");
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'setOrVerifyPin',
+            identifier: pendingUser.identifier,
+            mode: pinMode,
+            pin: pin
+          })
+        });
+        const data = await res.json();
+        hideLoader();
+
+        if (data.status !== 'success') {
+          return alert(data.message);
+        }
+
+        if (pinMode === 'SET_PIN') alert("আপনার নতুন PIN Google Sheet-এ সেভ হয়েছে!");
+        currentUser = pendingUser;
+        localStorage.setItem('se_logged_user', JSON.stringify(currentUser));
+        startApp();
+      } catch (err) {
+        hideLoader();
+        alert("ত্রুটি হয়েছে, আবার চেষ্টা করুন!");
+      }
+    }
+
+    function resetLoginStep() {
+      document.getElementById('stepPin').classList.add('hidden');
+      document.getElementById('stepIdentifier').classList.remove('hidden');
+      document.getElementById('loginPin').value = '';
+    }
+
+    function logoutUser() {
+      localStorage.removeItem('se_logged_user');
+      location.reload();
+    }
+
+    function openChangePinModal() { document.getElementById('pinModal').style.display = 'block'; }
+    async function updateSelfPin() {
+      const newPin = document.getElementById('newPinInput').value.trim();
+      if (newPin.length < 4) return alert("কমপক্ষে ৪ সংখ্যার PIN দিন!");
+      showLoader("PIN আপডেট হচ্ছে...");
+      await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'setOrVerifyPin',
+          identifier: currentUser.Email || currentUser.Mobile,
+          mode: 'SET_PIN',
+          pin: newPin
+        })
+      });
+      hideLoader();
+      closeModal('pinModal');
+      alert("আপনার নতুন PIN সফলভাবে সেভ হয়েছে!");
+    }
+
+    async function startApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      await syncAllData();
+    }
+
+    async function syncAllData() {
+      showLoader("Google Sheet থেকে ডেটা লোড হচ্ছে...");
+      try {
+        const res = await fetch(`${API_URL}?action=getInitData`);
+        const data = await res.json();
+        hideLoader();
+
+        if (data.status === 'success') {
+          appData = data;
+          const stillValid = appData.users.find(u =>
+            String(u.Email).trim().toLowerCase() === String(currentUser.Email).trim().toLowerCase()
+          );
+          if (!stillValid) {
+            alert("আপনার অ্যাকাউন্টের অনুমতি বাতিল করা হয়েছে!");
+            logoutUser();
+            return;
+          }
+          currentUser = stillValid;
+          localStorage.setItem('se_logged_user', JSON.stringify(currentUser));
+
+          setupRoleUI();
+          populateCustomers();
+          renderProducts();
+          renderRateCatalog();
+          renderOrders();
+          renderAllCustomers();
+        }
+      } catch (err) {
+        hideLoader();
+        alert("ডেটা লোড হতে সমস্যা হয়েছে! রিফ্রেশ বাটনে চাপ দিন।");
+      }
+    }
+
+    function isOrionUser() {
+      const role = String(currentUser.Role || '').toUpperCase();
+      const prefix = String(currentUser.Bill_Prefix || '').toUpperCase();
+      if (role === 'ADMIN') {
+        return document.getElementById('adminCategorySelect').value === 'ORION';
+      }
+      return role === 'ORION' || prefix.includes('ORION');
+    }
+
+    function setupRoleUI() {
+      const role = String(currentUser.Role || '').toUpperCase();
+      const header = document.getElementById('appHeader');
+
+      if (role === 'ADMIN') {
+        document.getElementById('adminControlBar').classList.remove('hidden');
+        const smSel = document.getElementById('adminSalesmanSelect');
+        smSel.innerHTML = appData.users.map(u =>
+          `<option value="${u.Salesman_ID}" ${u.Salesman_ID === currentUser.Salesman_ID ? 'selected' : ''}>${u.Staff_Name} (${u.Salesman_ID})</option>`
+        ).join('');
+      } else {
+        document.getElementById('adminControlBar').classList.add('hidden');
+      }
+
+      if (isOrionUser()) {
+        header.classList.add('orion-mode');
+        document.getElementById('headerTitle').innerText = 'SHRIJIT ENTERPRISE (ORION)';
+      } else {
+        header.classList.remove('orion-mode');
+        document.getElementById('headerTitle').innerText = 'SHRIJIT ENTERPRISE';
+      }
+      document.getElementById('headerSub').innerText = `${currentUser.Staff_Name} (${currentUser.Salesman_ID})`;
+    }
+
+    function populateCustomers(filter = '') {
+      const sel = document.getElementById('customerSelect');
+      sel.innerHTML = '<option value="">-- কাস্টমার সিলেক্ট করুন --</option>';
+      appData.customers
+        .filter(c => String(c.Customer_name).toLowerCase().includes(filter.toLowerCase()) || String(c.Beat_name).toLowerCase().includes(filter.toLowerCase()))
+        .forEach(c => {
+          sel.innerHTML += `<option value="${c.Customer_ID}">${c.Customer_name} (${c.Beat_name})</option>`;
+        });
+    }
+
+    function filterCustomers() { populateCustomers(document.getElementById('custSearch').value); }
+
+    function selectCustomerDetails() {
+      const id = document.getElementById('customerSelect').value;
+      const c = appData.customers.find(x => String(x.Customer_ID) === String(id));
+      document.getElementById('selectedCustInfo').innerText = c ? `📍 ${c.Address} | 📞 ${c.Mobile_no}` : '';
+    }
+
+    function toggleNewCustomerForm() { document.getElementById('newCustBox').classList.toggle('hidden'); }
+
+    async function saveNewCustomer() {
+      const name = document.getElementById('newCustName').value.trim();
+      const mobile = document.getElementById('newCustMobile').value.trim();
+      const beat = document.getElementById('newCustBeat').value;
+      const address = document.getElementById('newCustAddress').value.trim();
+      if (!name || !mobile) return alert("দোকানের নাম ও মোবাইল নম্বর দিন!");
+
+      showLoader("নতুন দোকান সেভ হচ্ছে...");
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'addCustomer', customer: { name, mobile, beat, address } })
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        toggleNewCustomerForm();
+        await syncAllData();
+        document.getElementById('customerSelect').value = data.customerId;
+        selectCustomerDetails();
+        alert("নতুন দোকান Google Sheet-এ সেভ হয়েছে!");
+      }
+    }
+
+    function renderAllCustomers() {
+      document.getElementById('allCustomersList').innerHTML = appData.customers.map(c => `
+        <div class="prod-item">
+          <div class="prod-info">
+            <h4>${c.Customer_name} <span class="badge badge-Delivered">${c.Beat_name}</span></h4>
+            <span>📍 ${c.Address} | 📞 ${c.Mobile_no}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderProducts() {
+      const orionMode = isOrionUser();
+      const header = document.getElementById('appHeader');
+      header.classList.toggle('orion-mode', orionMode);
+      document.getElementById('headerTitle').innerText = orionMode ? 'SHRIJIT ENTERPRISE (ORION)' : 'SHRIJIT ENTERPRISE';
+      document.getElementById('prodListHeading').innerText = orionMode ? '২. প্রোডাক্ট লিস্ট (ORION)' : '২. প্রোডাক্ট লিস্ট (Biscuit / Chanachur)';
+
+      const search = document.getElementById('prodSearch').value.toLowerCase();
+      const box = document.getElementById('productList');
+      box.innerHTML = '';
+
+      appData.products.forEach((p, idx) => {
+        const cat = String(p.Category || '').toUpperCase();
+        if (orionMode && cat !== 'ORION') return;
+        if (!orionMode && cat === 'ORION') return;
+        if (search && !String(p.Product_Name).toLowerCase().includes(search)) return;
+
+        if (!cart[idx]) cart[idx] = { qty: 0, selectedUnit: 'PIECE' };
+        const st = cart[idx];
+        const rate = st.selectedUnit === 'BOX' ? Number(p.Box_Rate || p.Rate) : Number(p.Rate);
+
+        box.innerHTML += `
+          <div class="prod-item">
+            <div class="prod-info">
+              <h4>${p.Product_Name}</h4>
+              <span>
+                রেট: <strong>₹${rate}</strong> / ${st.selectedUnit}
+                <button class="unit-toggle" onclick="toggleUnit(${idx})">
+                  🔄 ${st.selectedUnit === 'PIECE' ? 'BOX নিন' : 'PIECE নিন'}
+                </button>
+              </span>
+            </div>
+            <div class="qty-box">
+              <button class="qty-btn" onclick="changeQty(${idx}, -1)">-</button>
+              <span class="qty-val">${st.qty}</span>
+              <button class="qty-btn plus" onclick="changeQty(${idx}, 1)">+</button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function toggleUnit(idx) {
+      cart[idx].selectedUnit = cart[idx].selectedUnit === 'PIECE' ? 'BOX' : 'PIECE';
+      renderProducts();
+      updateCartBar();
+    }
+
+    function changeQty(idx, delta) {
+      cart[idx].qty = Math.max(0, cart[idx].qty + delta);
+      renderProducts();
+      updateCartBar();
+    }
+
+    function updateCartBar() {
+      let count = 0, total = 0;
+      Object.keys(cart).forEach(idx => {
+        const item = cart[idx];
+        if (item.qty > 0) {
+          const p = appData.products[idx];
+          const rate = item.selectedUnit === 'BOX' ? Number(p.Box_Rate || p.Rate) : Number(p.Rate);
+          count += item.qty;
+          total += rate * item.qty;
+        }
+      });
+      const bar = document.getElementById('cartBar');
+      if (count > 0) {
+        bar.classList.remove('hidden');
+        document.getElementById('cartCount').innerText = count;
+        document.getElementById('cartTotal').innerText = total.toFixed(2);
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function renderRateCatalog() {
+      const cats = [...new Set(appData.products.map(p => String(p.Category || '').toUpperCase()).filter(Boolean))];
+      const catSel = document.getElementById('rateCatFilter');
+      if (catSel.options.length === 1) {
+        cats.forEach(c => catSel.innerHTML += `<option value="${c}">${c}</option>`);
+      }
+
+      const search = document.getElementById('rateSearch').value.toLowerCase();
+      const filterCat = catSel.value;
+      const box = document.getElementById('rateCatalogList');
+
+      const filtered = appData.products.filter(p => {
+        const c = String(p.Category || '').toUpperCase();
+        if (filterCat !== 'ALL' && c !== filterCat) return false;
+        if (search && !String(p.Product_Name).toLowerCase().includes(search)) return false;
+        return true;
+      });
+
+      box.innerHTML = filtered.map(p => `
+        <div class="prod-item">
+          <div class="prod-info">
+            <h4>${p.Product_Name} <span class="cat-tag ${String(p.Category).toUpperCase() === 'ORION' ? 'orion' : ''}">${p.Category}</span></h4>
+            <span>
+              <strong>Piece:</strong> ₹${p.Rate} &nbsp;|&nbsp;
+              <strong>Box:</strong> ₹${p.Box_Rate || p.Rate} ${p.Pcs_Per_Box ? `(${p.Pcs_Per_Box} Pcs)` : ''}
+            </span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function confirmOrder() {
+      const custId = document.getElementById('customerSelect').value;
+      if (!custId) return alert("অনুগ্রহ করে কাস্টমার সিলেক্ট করুন!");
+      const cust = appData.customers.find(c => String(c.Customer_ID) === String(custId));
+
+      const orionMode = isOrionUser();
+      const role = String(currentUser.Role || '').toUpperCase();
+      const salesmanId = role === 'ADMIN' ? document.getElementById('adminSalesmanSelect').value : currentUser.Salesman_ID;
+
+      let items = [], grandTotal = 0, subTotal = 0, totalGst = 0;
+
+      Object.keys(cart).forEach(idx => {
+        const cItem = cart[idx];
+        if (cItem.qty > 0) {
+          const p = appData.products[idx];
+          const rate = cItem.selectedUnit === 'BOX' ? Number(p.Box_Rate || p.Rate) : Number(p.Rate);
+          const gstPct = Number(p.GST_Percent || 0);
+          const total = rate * cItem.qty;
+          const base = (total * 100) / (100 + gstPct);
+          const gstAmt = total - base;
+
+          grandTotal += total;
+          subTotal += base;
+          totalGst += gstAmt;
+
+          items.push({
+            category: String(p.Category || '').toUpperCase(),
+            hsn: p['HSN CODE'] || '',
+            name: p.Product_Name,
+            unit: cItem.selectedUnit,
+            rate,
+            qty: cItem.qty,
+            lineTotal: base.toFixed(2),
+            gst: gstPct,
+            gstAmt: gstAmt.toFixed(2),
+            total: total.toFixed(2)
+          });
+        }
+      });
+
+      const orderPayload = {
+        billCategory: orionMode ? 'ORION' : 'GENERAL',
+        customerId: cust.Customer_ID,
+        customerAddress: cust.Address,
+        customerBeat: cust.Beat_name,
+        customerMobile: cust.Mobile_no,
+        salesmanId: salesmanId,
+        subTotal: subTotal.toFixed(2),
+        cgst: (totalGst / 2).toFixed(2),
+        sgst: (totalGst / 2).toFixed(2),
+        grandTotal: Math.round(grandTotal),
+        items
+      };
+
+      showLoader("অর্ডার সেভ ও ইনভয়েস তৈরি হচ্ছে...");
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'createOrder', order: orderPayload })
+        });
+        const data = await res.json();
+        hideLoader();
+
+        if (data.status === 'success') {
+          cart = {};
+          renderProducts();
+          updateCartBar();
+
+          const invoiceData = {
+            billNo: data.billNo,
+            billCategory: orderPayload.billCategory,
+            date: new Date().toLocaleDateString('en-IN'),
+            customerName: cust.Customer_name,
+            customerAddr: cust.Address,
+            customerMob: cust.Mobile_no,
+            salesman: salesmanId,
+            items,
+            grandTotal: orderPayload.grandTotal
+          };
+          openInvoiceModal(invoiceData);
+          syncAllData();
+        } else {
+          alert("এরর: " + data.message);
+        }
+      } catch (err) {
+        hideLoader();
+        alert("সার্ভারে সেভ করতে সমস্যা হয়েছে!");
+      }
+    }
+
+    function openInvoiceModal(inv) {
+      activeInvoice = inv;
+      const isOrion = String(inv.billNo).startsWith('ORION-');
+      document.getElementById('invCompanyTitle').innerText = isOrion ? 'SHRIJIT ENTERPRISE (ORION)' : 'SHRIJIT ENTERPRISE';
+      document.getElementById('invCustName').innerText = inv.customerName;
+      document.getElementById('invCustAddr').innerText = inv.customerAddr || '';
+      document.getElementById('invCustMob').innerText = inv.customerMob || '';
+      document.getElementById('invBillNo').innerText = inv.billNo;
+      document.getElementById('invDate').innerText = inv.date;
+      document.getElementById('invSalesman').innerText = inv.salesman;
+      document.getElementById('invGrandTotal').innerText = inv.grandTotal;
+
+      document.getElementById('invItemsBody').innerHTML = inv.items.map(i => `
+        <tr>
+          <td>${i.name}</td>
+          <td>${i.unit}</td>
+          <td>${i.qty}</td>
+          <td>₹${i.rate}</td>
+          <td>₹${i.total}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('invoiceModal').style.display = 'block';
+    }
+
+    function viewSavedInvoice(billNo) {
+      const o = appData.orders.find(x => String(x.Bill_No) === String(billNo));
+      const cust = appData.customers.find(c => String(c.Customer_ID) === String(o.Customer_Name)) || {};
+      const dets = appData.orderDetails.filter(d => String(d.Bill_No) === String(billNo));
+
+      openInvoiceModal({
+        billNo: o.Bill_No,
+        date: String(o.Bill_Date).split('T')[0],
+        customerName: cust.Customer_name || o.Customer_Name,
+        customerAddr: o.Address || cust.Address || '',
+        customerMob: o.Mobile_No || cust.Mobile_no || '',
+        salesman: o.Salesman,
+        grandTotal: o.Bill_Amount,
+        items: dets.map(d => ({
+          name: d.Product_Name,
+          unit: d.Order_Unit,
+          qty: d.Qty,
+          rate: d.Rate,
+          total: d.Grand_Total
+        }))
+      });
+    }
+
+    function shareWhatsApp() {
+      if (!activeInvoice) return;
+      const o = activeInvoice;
+      const isOrion = String(o.billNo).startsWith('ORION-');
+      const title = isOrion ? 'SHRIJIT ENTERPRISE (ORION)' : 'SHRIJIT ENTERPRISE';
+      const itemLines = o.items.map(i => `• ${i.name} (${i.qty} ${i.unit}) = ₹${i.total}`).join('%0A');
+      const msg = `নমস্কার *${o.customerName}*,%0A*${title}* থেকে আপনার ইনভয়েস:%0A%0A📄 *Bill No:* ${o.billNo}%0A📅 *Date:* ${o.date}%0A%0A${itemLines}%0A%0A💰 *মোট বিল: ₹${o.grandTotal}*%0Aধন্যবাদ!`;
+      const phone = '91' + String(o.customerMob || '').replace(/\D/g, '').slice(-10);
+      window.open(`https://wa.me{phone}?text=${msg}`, '_blank');
+    }
+
+    function renderOrders() {
+      const stFilter = document.getElementById('statusFilter').value;
+      const catFilter = document.getElementById('catFilter').value;
+      const box = document.getElementById('ordersList');
+
+      const filtered = [...appData.orders].reverse().filter(o => {
+        const isOrion = String(o.Bill_No).startsWith('ORION-');
+        if (stFilter !== 'ALL' && o.Delivery_Status !== stFilter) return false;
+        if (catFilter === 'ORION' && !isOrion) return false;
+        if (catFilter === 'GENERAL' && isOrion) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        box.innerHTML = '<p style="text-align:center; color:#64748b; font-size:13px;">কোনো বিল পাওয়া যায়নি।</p>';
+        return;
+      }
+
+      box.innerHTML = filtered.map(o => {
+        const cust = appData.customers.find(c => String(c.Customer_ID) === String(o.Customer_Name));
+        const custName = cust ? cust.Customer_name : o.Customer_Name;
+        const st = o.Delivery_Status || 'Pending';
+        const badgeClass = 'badge-' + st.replace(/\s+/g, '');
+
+        return `
+          <div class="prod-item" style="flex-direction:column; align-items:stretch;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>${o.Bill_No} — ${custName}</strong>
+              <span class="badge ${badgeClass}">${st}</span>
+            </div>
+            <div style="font-size:12px; color:#475569; margin:4px 0;">
+              📅 ${String(o.Bill_Date).split('T')[0]} | 💰 ₹${o.Bill_Amount} | 👤 ${o.Salesman}
+              ${o.Missing_Items ? `<br/><span style="color:#c2410c;">কম মাল: ${o.Missing_Items}</span>` : ''}
+              ${o.Missing_Reason ? `<br/><span style="color:#b91c1c;">কারণ: ${o.Missing_Reason}</span>` : ''}
+            </div>
+            <div class="row-2" style="margin-top:6px;">
+              <button class="btn btn-outline btn-sm" onclick="viewSavedInvoice('${o.Bill_No}')">📄 PDF / WhatsApp</button>
+              <button class="btn btn-primary btn-sm" onclick="openStatusModal('${o.Bill_No}', '${st}', '${o.Bill_Amount}')">🚚 স্ট্যাটাস</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openStatusModal(billNo, currentSt, amt) {
+      editingBillNo = billNo;
+      document.getElementById('stBillNo').innerText = billNo;
+      document.getElementById('stSelect').value = currentSt;
+      document.getElementById('stCollected').value = amt;
+      toggleStatusFields();
+      document.getElementById('statusModal').style.display = 'block';
+    }
+
+    function toggleStatusFields() {
+      const val = document.getElementById('stSelect').value;
+      document.getElementById('deliveredFields').classList.toggle('hidden', val !== 'Delivered');
+      document.getElementById('missingFields').classList.toggle('hidden', val !== 'Item Missing');
+      document.getElementById('cancelFields').classList.toggle('hidden', val !== 'Cancelled');
+    }
+
+    async function saveDeliveryStatus() {
+      const status = document.getElementById('stSelect').value;
+      const payload = {
+        action: 'updateStatus',
+        billNo: editingBillNo,
+        status: status,
+        paymentMode: document.getElementById('stPayMode').value,
+        collectedAmount: document.getElementById('stCollected').value,
+        missingItem: document.getElementById('stMissingItem').value,
+        cancelReason: document.getElementById('stCancelReason').value
+      };
+
+      showLoader("স্ট্যাটাস আপডেট হচ্ছে...");
+      await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+      hideLoader();
+      closeModal('statusModal');
+      syncAllData();
+    }
+
+    function switchTab(tab) {
+      ['order', 'delivery', 'ratelist', 'customers'].forEach(t => {
+        document.getElementById('tab-' + t).classList.add('hidden');
+        document.getElementById('nav-' + t).classList.remove('active');
+      });
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.getElementById('nav-' + tab).classList.add('active');
+      if (tab !== 'order') document.getElementById('cartBar').classList.add('hidden');
+      else updateCartBar();
+    }
+
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    if (currentUser) startApp();
+  </script>
+</body>
+</html>
