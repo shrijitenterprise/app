@@ -700,32 +700,137 @@
     syncFromServer(false);
   }
 
-  async function cancelDelivery(billNo) {
-    const reason = prompt("মাল না নেওয়ার কারণ লিখুন (যেমন: দোকান বন্ধ ছিল / মালিক ছিলেন না / অর্ডার বাতিল):");
-    if (!reason) return;
+  let deliveryFilter = "ALL";
+  let activeCancelBill = null;
 
+  function setDeliveryFilter(status) {
+    deliveryFilter = status;
+    renderDeliveries();
+  }
+
+  function filterCustomerDropdown() {
+    const q = (document.getElementById("custSearchInput")?.value || "").toLowerCase();
+    const beat = document.getElementById("activeBeat").value;
+    const allCusts = appData.customers || [];
+    const filtered = allCusts.filter(c => {
+      const matchBeat = String(c.Beat_name || "").toUpperCase() === beat || currentUser?.isAdmin || q.length > 0;
+      const matchText = String(c.Customer_name || "").toLowerCase().includes(q) || String(c.Mobile_no || "").includes(q);
+      return matchBeat && matchText;
+    });
+    document.getElementById("customerSelect").innerHTML = filtered.map(c =>
+      `<option value="${c.Customer_ID}">${c.Customer_name} (${c.Beat_name})</option>`
+    ).join("") || `<option value="">কোনো দোকান নেই (+ নতুন কাস্টমার চাপুন)</option>`;
+  }
+
+  async function quickSaveCustomer() {
+    const name = document.getElementById("qCustName").value.trim();
+    const addr = document.getElementById("qCustAddr").value.trim();
+    const mob = document.getElementById("qCustMob").value.trim();
+    const beat = document.getElementById("activeBeat").value;
+    if (!name || !addr || !mob) return alert("দোকানের নাম, ঠিকানা ও মোবাইল দিন!");
+    if (!userGPS) return alert("GPS চালু করুন!");
+    await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "addCustomer", Customer_name: name, Address: addr, Beat_name: beat,
+        Mobile_no: mob, Shop_Location: `${userGPS.lat.toFixed(6)}, ${userGPS.lng.toFixed(6)}`
+      })
+    });
+    alert("✅ নতুন কাস্টমার সেভ হয়েছে!");
+    document.getElementById("quickCustBox").style.display = "none";
+    syncFromServer(false);
+  }
+
+  function cancelDelivery(billNo) {
+    activeCancelBill = billNo;
     const items = (appData.orderDetails || []).filter(d => d.Bill_No === billNo);
-    const returnItems = items.map(i => {
-      const prod = (appData.products || []).find(p => p.Product_Name === i.Product_Name);
+    document.getElementById("missingItemsChecklist").innerHTML = "<b>ফেরত বা মিসিং আইটেম টিক দিন (সবগুলো টিক দিলে পুরো বিল ক্যান্সেল হবে):</b><br>" +
+      items.map(i => `
+        <label style="font-weight:normal; margin-top:4px;">
+          <input type="checkbox" class="ret-chk" data-name="${i.Product_Name}" data-qty="${i.Qty}" data-unit="${i.Order_Unit}" checked style="width:auto;">
+          ${i.Product_Name} (${i.Qty} ${i.Order_Unit})
+        </label>
+      `).join("");
+    document.getElementById("returnModalBox").style.display = "block";
+    window.scrollTo(0, 0);
+  }
+
+  async function submitReturnOrCancel() {
+    const reason = document.getElementById("cancelReasonSelect").value;
+    const chks = document.querySelectorAll(".ret-chk:checked");
+    if (chks.length === 0) return alert("অন্তত ১টি ফেরত আইটেম সিলেক্ট করুন!");
+
+    const returnItems = [];
+    const missingNames = [];
+    chks.forEach(c => {
+      const pName = c.dataset.name;
+      const qty = Number(c.dataset.qty);
+      const unit = c.dataset.unit;
+      const prod = (appData.products || []).find(p => p.Product_Name === pName);
       const pcsPerBox = prod ? (Number(prod.Pcs_Per_Box) || 1) : 1;
-      const returnPcs = i.Order_Unit === "BOX" ? (Number(i.Qty) * pcsPerBox) : Number(i.Qty);
-      return { Product_Name: i.Product_Name, returnPcs: returnPcs };
+      returnItems.push({ Product_Name: pName, returnPcs: unit === "BOX" ? qty * pcsPerBox : qty });
+      missingNames.push(`${pName} (${qty} ${unit})`);
     });
 
-    const payload = {
-      action: "updateDelivery",
-      Bill_No: billNo,
-      Delivery_Status: "Cancelled",
-      Missing_Reason: reason,
-      Delivery_Time: new Date().toLocaleString("en-IN"),
-      Updated_Bill_Amount: 0,
-      Collected_amount: 0,
-      Due_Amount: 0,
-      returnItems: returnItems
-    };
-    await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
-    alert("🔄 অর্ডার ক্যান্সেল হয়েছে এবং সব মাল অটোমেটিক স্টকে ফেরত যোগ হয়েছে!");
+    const totalItems = document.querySelectorAll(".ret-chk").length;
+    const isFullCancel = chks.length === totalItems;
+
+    await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "updateDelivery",
+        Bill_No: activeCancelBill,
+        Delivery_Status: isFullCancel ? "Cancelled" : "Confirmed",
+        Missing_Items: missingNames.join(", "),
+        Missing_Reason: reason,
+        Delivery_Time: new Date().toLocaleString("en-IN"),
+        returnItems: returnItems
+      })
+    });
+    document.getElementById("returnModalBox").style.display = "none";
+    alert("✅ স্টক ও ডেলিভারি স্ট্যাটাস আপডেট হয়েছে!");
     syncFromServer(false);
+  }
+
+  function updateHomeDashboard() {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const beat = document.getElementById("activeBeat").value;
+    const orders = appData.orders || [];
+    const myOrders = orders.filter(o => currentUser?.isAdmin || o.Salesman === currentUser?.salesmanId);
+    const todayOrders = myOrders.filter(o => o.Bill_Date === todayStr);
+    const doneOrders = todayOrders.filter(o => o.Delivery_Status === "Confirmed");
+    const pendingAmt = myOrders.filter(o => o.Delivery_Status === "Pending").reduce((s, o) => s + (Number(o.Bill_Amount) || 0), 0);
+    const totalDue = myOrders.filter(o => o.Delivery_Status !== "Cancelled").reduce((s, o) => s + (Number(o.Due_Amount) || 0), 0);
+
+    if (document.getElementById("homeStaffName")) {
+      document.getElementById("homeStaffName").innerText = currentUser?.name || "-";
+      document.getElementById("homeBeatName").innerText = beat;
+      document.getElementById("homeMonthName").innerText = new Date().toLocaleString("en-US", { month: "long", year: "numeric" });
+      document.getElementById("homeTotalBills").innerText = todayOrders.length;
+      document.getElementById("homeDoneBills").innerText = doneOrders.length;
+      document.getElementById("homePendingAmt").innerText = "₹" + pendingAmt.toFixed(0);
+      document.getElementById("homeMarketDue").innerText = "₹" + totalDue.toFixed(0);
+      if (document.getElementById("qBeatLabel")) document.getElementById("qBeatLabel").innerText = beat;
+      const savedPic = localStorage.getItem("shrijit_avatar_" + currentUser?.id);
+      if (savedPic && document.getElementById("staffAvatarImg")) document.getElementById("staffAvatarImg").src = savedPic;
+    }
+  }
+
+  function saveStaffAvatar(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        localStorage.setItem("shrijit_avatar_" + currentUser.id, e.target.result);
+        document.getElementById("staffAvatarImg").src = e.target.result;
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  async function markAttendanceAndLogout() {
+    if (!confirm("আপনি কি আজকের কাজ শেষ করে Check-OUT ও Logout করতে চান?")) return;
+    await markAttendance("Check-OUT");
+    logout();
   }
 
   function renderAllProducts() {
@@ -892,7 +997,7 @@
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     document.getElementById(viewId).classList.add("active");
     document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
-    const tabMap = { orderView: "tabOrder", deliveryView: "tabDelivery", productsView: "tabProducts", paymentView: "tabPayment", reportView: "tabReport" };
+    const tabMap = { homeView: "tabHome", orderView: "tabOrder", deliveryView: "tabDelivery", productsView: "tabProducts", paymentView: "tabPayment" };
     if (tabMap[viewId]) document.getElementById(tabMap[viewId]).classList.add("active");
   }
 
