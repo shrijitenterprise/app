@@ -111,7 +111,7 @@
   <div class="drawer-item" onclick="switchView('productsView'); toggleDrawer(false);">📦 প্রোডাক্ট ও রেট লিস্ট (Products)</div>
   <div class="drawer-item" onclick="switchView('customersView'); toggleDrawer(false);">🏪 নতুন কাস্টমার (Add Customer)</div>
   <div class="drawer-item" onclick="switchView('paymentView'); toggleDrawer(false);">💰 পেমেন্ট কালেকশন (UPI / Cash)</div>
-  <div class="drawer-item" onclick="switchView('attendanceView'); toggleDrawer(false);">📍 অফিস অ্যাটেনডেন্স (Attendance)</div>
+  <!-- <div class="drawer-item" onclick="switchView('attendanceView'); toggleDrawer(false);">📍 অফিস অ্যাটেনডেন্স (Attendance)</div> -->
   <div class="drawer-item" onclick="switchView('reportView'); toggleDrawer(false);">📊 লাইভ রিপোর্ট (Live Report)</div>
   <div class="drawer-item" onclick="syncFromServer(true); toggleDrawer(false);">🔄 ডেটা রিফ্রেশ (Sync Sheet)</div>
   <div class="drawer-item" style="color:#d32f2f; margin-top:auto;" onclick="logout()">🚪 লগ আউট (Logout)</div>
@@ -123,8 +123,38 @@
     <button class="btn btn-sm btn-outline" onclick="initGPS()">Refresh GPS</button>
   </div>
 
-  <!-- 1. NEW BILL / ORDER VIEW -->
-  <div id="orderView" class="view active">
+  <!-- 0. HOME DASHBOARD VIEW -->
+  <div id="homeView" class="view active">
+    <div class="card">
+      <!-- Profile + Photo + Check-IN / Check-OUT Corner -->
+      <div style="display:flex; justify-content:space-between; align-items:center; background:#f0f4ff; padding:10px; border-radius:8px; margin-bottom:10px; gap:8px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <label for="staffPhotoInput" style="cursor:pointer; margin:0; position:relative;">
+            <img id="staffAvatarImg" src="https://flaticon.com" style="width:46px; height:46px; border-radius:50%; object-fit:cover; border:2px solid #1a237e;" />
+            <span style="position:absolute; bottom:-2px; right:-2px; background:#1a237e; color:#fff; font-size:9px; padding:1px 4px; border-radius:8px;">📷</span>
+          </label>
+          <input type="file" id="staffPhotoInput" accept="image/*" style="display:none;" onchange="saveStaffAvatar(this)" />
+          <div style="font-size:12px; line-height:1.4;">
+            <b style="font-size:14px; color:#1a237e;" id="homeStaffName">-</b><br>
+            📍 বিট: <b id="homeBeatName">-</b> | 📅 <span id="homeMonthName">-</span>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:5px;">
+          <button class="btn btn-sm btn-success" style="font-size:11px; padding:5px 8px;" onclick="markAttendance('Check-IN')">🟢 Check-IN</button>
+          <button class="btn btn-sm btn-danger" style="font-size:11px; padding:5px 8px;" onclick="markAttendanceAndLogout()">🔴 Check-OUT</button>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-val" id="homeTotalBills">0</div><div class="stat-lbl">আজকের মোট বিল</div></div>
+        <div class="stat-box" style="background:#e8f5e9;"><div class="stat-val" id="homeDoneBills">0</div><div class="stat-lbl">ডেলিভারি কমপ্লিট</div></div>
+        <div class="stat-box" style="background:#fff3e0;"><div class="stat-val" id="homePendingAmt">₹0</div><div class="stat-lbl">মার্কেটে পেন্ডিং বিল</div></div>
+        <div class="stat-box" style="background:#ffebee;"><div class="stat-val" id="homeMarketDue">₹0</div><div class="stat-lbl">মোট বাকি তুলতে হবে</div></div>
+      </div>
+      <button class="btn btn-primary" onclick="switchView('orderView')">📝 নতুন অর্ডার / বিল করুন</button>
+    </div>
+  </div>
+  <div id="orderView" class="view">
     <div class="card">
       <div class="row-2">
         <div>
@@ -137,8 +167,23 @@
         </div>
       </div>
 
-      <label>দোকানদার নির্বাচন করুন (Select Customer - Beat Locked)</label>
+     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+        <label style="margin:0;">দোকানদার খুঁজুন (Search Customer)</label>
+        <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('quickCustBox').style.display='block'">+ নতুন কাস্টমার</button>
+      </div>
+      <input type="text" id="custSearchInput" placeholder="🔍 দোকানের নাম বা মোবাইল লিখুন..." oninput="filterCustomerDropdown()" style="margin-bottom:6px;" />
       <select id="customerSelect" style="margin-bottom:10px;"></select>
+
+      <div id="quickCustBox" style="display:none; background:#f0f4ff; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #1a237e;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <b style="font-size:12px; color:#1a237e;">নতুন দোকান যোগ করুন (Auto Beat: <span id="qBeatLabel"></span>)</b>
+          <span style="cursor:pointer; color:#d32f2f; font-weight:bold;" onclick="document.getElementById('quickCustBox').style.display='none'">✖</span>
+        </div>
+        <input type="text" id="qCustName" placeholder="দোকানের নাম*" style="margin-bottom:6px;" />
+        <input type="text" id="qCustAddr" placeholder="ঠিকানা*" style="margin-bottom:6px;" />
+        <input type="tel" id="qCustMob" placeholder="মোবাইল নম্বর*" style="margin-bottom:6px;" />
+        <button type="button" class="btn btn-sm btn-success" style="width:100%;" onclick="quickSaveCustomer()">💾 সেভ ও সিলেক্ট করুন</button>
+      </div>
 
       <label>বিলিং কোম্পানি / ক্যাটাগরি (আলাদা বিল সিরিজ)</label>
       <div class="cat-tabs">
@@ -171,9 +216,24 @@
     <div class="card">
       <h3 style="font-size:15px; color:#1a237e; margin-bottom:8px;">🚚 সব অর্ডার ও ডেলিভারি ট্র্যাকিং</h3>
       <div class="stat-grid" style="grid-template-columns: repeat(3, 1fr);">
-        <div class="stat-box"><div class="stat-val" id="delTotalCount">0</div><div class="stat-lbl">মোট অর্ডার</div></div>
-        <div class="stat-box" style="background:#fff3e0;"><div class="stat-val" style="color:#e65100;" id="delPendingCount">0</div><div class="stat-lbl">Pending</div></div>
-        <div class="stat-box" style="background:#ffebee;"><div class="stat-val" style="color:#c62828;" id="delCancelCount">0</div><div class="stat-lbl">Cancelled</div></div>
+        <div class="stat-box" style="cursor:pointer;" onclick="setDeliveryFilter('ALL')"><div class="stat-val" id="delTotalCount">0</div><div class="stat-lbl">মোট / Delivered</div></div>
+        <div class="stat-box" style="background:#fff3e0; cursor:pointer;" onclick="setDeliveryFilter('Pending')"><div class="stat-val" style="color:#e65100;" id="delPendingCount">0</div><div class="stat-lbl">Pending (দেখুন)</div></div>
+        <div class="stat-box" style="background:#ffebee; cursor:pointer;" onclick="setDeliveryFilter('Cancelled')"><div class="stat-val" style="color:#c62828;" id="delCancelCount">0</div><div class="stat-lbl">Cancelled (দেখুন)</div></div>
+      </div>
+      <div id="returnModalBox" style="display:none; background:#fff8e1; border:2px solid #ff8f00; padding:10px; border-radius:8px; margin-bottom:10px;">
+        <b style="font-size:13px; color:#e65100;">❌ মাল রিটার্ন / ক্যান্সেল কারণ নির্বাচন করুন</b>
+        <select id="cancelReasonSelect" style="margin:6px 0;">
+          <option value="দোকান বন্ধ ছিল (Shop Closed)">দোকান বন্ধ ছিল (Shop Closed)</option>
+          <option value="মালিক ছিলেন না (Owner Absent)">মালিক ছিলেন না (Owner Absent)</option>
+          <option value="টাকার সমস্যা / পরে নেবেন">টাকার সমস্যা / পরে নেবেন</option>
+          <option value="অর্ডার বাতিল করেছেন (Order Cancelled)">অর্ডার বাতিল করেছেন (Order Cancelled)</option>
+          <option value="আংশিক আইটেম মিসিং / ফেরত (Partial Return)">আংশিক আইটেম মিসিং / ফেরত (Partial Return)</option>
+        </select>
+        <div id="missingItemsChecklist" style="font-size:12px; margin-bottom:8px;"></div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm btn-danger" onclick="submitReturnOrCancel()">✅ কনফার্ম রিটার্ন</button>
+          <button class="btn btn-sm btn-outline" onclick="document.getElementById('returnModalBox').style.display='none'">বন্ধ করুন</button>
+        </div>
       </div>
       <div id="deliveryList"></div>
     </div>
@@ -291,11 +351,12 @@
 
 <!-- FIXED BOTTOM FOOTER BAR -->
 <div class="footer-nav">
-  <button class="nav-tab active" id="tabOrder" onclick="switchView('orderView')"><span class="nav-icon">📝</span>নতুন বিল</button>
+  <button class="nav-tab active" id="tabHome" onclick="switchView('homeView')"><span class="nav-icon">🏠</span>হোম</button>
+  <button class="nav-tab" id="tabOrder" onclick="switchView('orderView')"><span class="nav-icon">📝</span>নতুন বিল</button>
   <button class="nav-tab" id="tabDelivery" onclick="switchView('deliveryView')"><span class="nav-icon">🚚</span>ডেলিভারি</button>
   <button class="nav-tab" id="tabProducts" onclick="switchView('productsView')"><span class="nav-icon">📦</span>প্রোডাক্ট</button>
   <button class="nav-tab" id="tabPayment" onclick="switchView('paymentView')"><span class="nav-icon">💰</span>কালেকশন</button>
-  <button class="nav-tab" id="tabReport" onclick="switchView('reportView')"><span class="nav-icon">📊</span>রিপোর্ট</button>
+  <!-- <button class="nav-tab" id="tabReport" onclick="switchView('reportView')"><span class="nav-icon">📊</span>রিপোর্ট</button> -->
 </div>
 
 <script>
@@ -426,7 +487,9 @@
   }
 
   function renderAll() {
+    updateHomeDashboard();
     populateCustomers();
+    filterCustomerDropdown();
     renderOrderProducts();
     renderAllProducts();
     renderDeliveries();
@@ -586,10 +649,12 @@
   }
 
   function renderDeliveries() {
-    const orders = appData.orders || [];
-    document.getElementById("delTotalCount").innerText = orders.length;
-    document.getElementById("delPendingCount").innerText = orders.filter(o => o.Delivery_Status === "Pending").length;
-    document.getElementById("delCancelCount").innerText = orders.filter(o => o.Delivery_Status === "Cancelled").length;
+   function renderDeliveries() {
+    const allOrders = appData.orders || [];
+    const orders = deliveryFilter === "ALL" ? allOrders : allOrders.filter(o => o.Delivery_Status === deliveryFilter);
+    document.getElementById("delTotalCount").innerText = allOrders.length;
+    document.getElementById("delPendingCount").innerText = allOrders.filter(o => o.Delivery_Status === "Pending").length;
+    document.getElementById("delCancelCount").innerText = allOrders.filter(o => o.Delivery_Status === "Cancelled").length;
 
     document.getElementById("deliveryList").innerHTML = orders.slice().reverse().map(o => {
       const items = (appData.orderDetails || []).filter(d => d.Bill_No === o.Bill_No);
