@@ -242,6 +242,8 @@
       <input type="tel" id="custMobile" maxlength="10" required placeholder="১০ সংখ্যার মোবাইল নম্বর">
       <label>সম্পূর্ণ ঠিকানা (Address) *</label>
       <input type="text" id="custAddress" required placeholder="গ্রাম / বাজার / ঠিকানা">
+      <label>কাছাকাছি পরিচিত স্থান (Nearest Landmark) *</label>
+      <input type="text" id="custLandmark" required placeholder="যেমন: কালী মন্দিরের পাশে / বাসস্ট্যান্ড মোড়">
       <label>GSTIN (ঐচ্ছিক - Optional)</label>
       <input type="text" id="custGstin" placeholder="যদি থাকে তবে লিখুন">
       <label>আজকের বিট (Locked Beat) 🔒</label>
@@ -849,14 +851,49 @@
     const name = document.getElementById("custShopName").value.trim();
     const mob = document.getElementById("custMobile").value.trim();
     const addr = document.getElementById("custAddress").value.trim();
+    const landmark = document.getElementById("custLandmark").value.trim();
     const gstin = document.getElementById("custGstin").value.trim();
     const beat = document.getElementById("custBeatInput").value.trim();
     const lat = document.getElementById("custLat").value;
     const lng = document.getElementById("custLng").value;
 
-    if (!name || !mob || !addr) return alert("দোকানের নাম, মোবাইল নম্বর এবং ঠিকানা বাধ্যতামূলক!");
-    await callBackend("addNewCustomer", { name, mob, addr, gstin, beat, lat, lng });
-    alert("নতুন কাস্টমার সেভ হয়েছে!");
+    if (!name || !mob || !addr || !landmark) {
+      return alert("দোকানের নাম, মোবাইল নম্বর, ঠিকানা এবং Nearest Landmark বাধ্যতামূলক!");
+    }
+
+    const fullAddress = `${addr} (Near: ${landmark})`;
+    const res = await callBackend("addNewCustomer", {
+      name, mob, addr: fullAddress, gstin, beat, lat, lng
+    });
+
+    if (res && res.success) {
+      // ১. ফর্মের আগের লেখাগুলো অটোমেটিক মুছে ফেলা
+      document.getElementById("custShopName").value = "";
+      document.getElementById("custMobile").value = "";
+      document.getElementById("custAddress").value = "";
+      document.getElementById("custLandmark").value = "";
+      document.getElementById("custGstin").value = "";
+
+      // ২. নতুন দোকানটি ড্রপডাউন লিস্টে সাথে সাথে যোগ করা
+      appData.customers.push({
+        Customer_ID: res.Customer_ID,
+        Customer_Name: name,
+        Address: fullAddress,
+        Beat: beat,
+        Mobile: mob,
+        GSTIN: gstin,
+        Lat: lat,
+        Lng: lng
+      });
+      populateDropdowns();
+
+      // ৩. সরাসরি নতুন বিল (অর্ডার) পেজে নিয়ে গিয়ে দোকানটি সিলেক্ট করা
+      switchTab("tabNewBill");
+      document.getElementById("orderShopSelect").value = res.Customer_ID;
+      onSelectExistingShop();
+    } else {
+      alert("সেভ করতে সমস্যা হয়েছে, ইন্টারনেট চেক করুন!");
+    }
   }
 
   async function submitOrder() {
